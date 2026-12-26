@@ -34,6 +34,19 @@ def label(m: dict) -> str:
     return f"{m['name']} | batch {m['batch_no']} | exp {m['expiry_date']} | qty {m['quantity']}"
 
 
+def pick(title: str, items: dict[int, dict], state_key: str) -> int:
+    """Batch selector that keeps the choice and never shows an outdated label."""
+    ids = list(items)
+    labels = {i: label(items[i]) for i in ids}
+    previous = st.session_state.get(state_key)
+    # The widget key follows the labels, so changed stock or names redraw the list.
+    chosen = st.selectbox(title, ids, format_func=labels.get,
+                          index=ids.index(previous) if previous in ids else 0,
+                          key=f"{state_key}-{hash(tuple(labels.values()))}")
+    st.session_state[state_key] = chosen
+    return chosen
+
+
 def finish(message: str):
     """Show a success message after the page refreshes."""
     st.session_state.flash = message
@@ -126,8 +139,7 @@ def edit_medicine(days: int):
     if not medicines:
         st.info("Add a medicine first.")
         return
-    chosen = st.selectbox("Batch", list(medicines), format_func=lambda i: label(medicines[i]),
-                          key="edit_batch")
+    chosen = pick("Batch", medicines, "edit_batch")
     data = medicine_form(f"edit-{chosen}", medicines[chosen])
     if data:
         call("PUT", f"/medicines/{chosen}", json=data)
@@ -145,9 +157,7 @@ def dispense(days: int):
     if not stock:
         st.info("No stock available.")
     else:
-        chosen = st.selectbox("Batch (earliest expiry first)", list(stock),
-                              format_func=lambda i: label(stock[i]),
-                              key="dispense_batch")
+        chosen = pick("Batch (earliest expiry first)", stock, "dispense_batch")
         expired = stock[chosen]["status"] == "expired"
         if expired:
             st.error("This batch has expired and cannot be sold.")

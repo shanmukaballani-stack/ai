@@ -67,6 +67,19 @@ def test_dispense_keeps_the_selected_batch(client):
     assert not ui.exception
     assert ui.selectbox[0].value == good["id"]
     assert client.get(f"/medicines/{good['id']}").json()["quantity"] == 9
+    assert ui.selectbox[0].options[1].endswith("qty 9")
+
+
+def test_edit_saves_and_keeps_the_selected_batch(client):
+    add(client, "First", 10)
+    second = add(client, "Second", 100)
+    ui = open_page("Edit or delete")
+    ui.selectbox[0].set_value(second["id"]).run()
+    ui.text_input[0].input("Renamed")
+    next(b for b in ui.button if b.label == "Save").click().run()
+    assert not ui.exception
+    assert ui.selectbox[0].value == second["id"]
+    assert client.get(f"/medicines/{second['id']}").json()["name"] == "Renamed"
 
 
 def test_delete_needs_confirmation(client):
