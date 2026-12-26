@@ -44,23 +44,28 @@ def medicine_form(key: str, current: dict | None = None) -> dict | None:
     current = current or {}
     with st.form(key, clear_on_submit=False):
         left, right = st.columns(2)
-        name = left.text_input("Medicine name *", current.get("name", ""), max_chars=100)
-        batch = right.text_input("Batch number *", current.get("batch_no", ""), max_chars=40)
+        name = left.text_input("Medicine name *", current.get("name", ""), max_chars=100, key=f"{key}-name")
+        batch = right.text_input("Batch number *", current.get("batch_no", ""), max_chars=40,
+                                 key=f"{key}-batch")
         options = CATEGORIES.copy()
         if current.get("category") and current["category"] not in options:
             options.append(current["category"])
         category = left.selectbox("Category *", options,
-                                  index=options.index(current.get("category", "Tablet")))
-        maker = right.text_input("Manufacturer", current.get("manufacturer", ""), max_chars=100)
+                                  index=options.index(current.get("category", "Tablet")),
+                                  key=f"{key}-category")
+        maker = right.text_input("Manufacturer", current.get("manufacturer", ""), max_chars=100,
+                                 key=f"{key}-maker")
         expiry = left.date_input(
             "Expiry date *",
             date.fromisoformat(current["expiry_date"]) if current
             else date.today() + timedelta(days=365),
-            min_value=date(2000, 1, 1), max_value=date(2100, 12, 31), format="YYYY-MM-DD")
+            min_value=date(2000, 1, 1), max_value=date(2100, 12, 31), format="YYYY-MM-DD",
+            key=f"{key}-expiry")
         quantity = right.number_input("Quantity (units) *", 0, 1_000_000,
-                                      current.get("quantity", 0))
+                                      current.get("quantity", 0), key=f"{key}-quantity")
         price = left.number_input("Unit price (₹) *", 0.0, 1_000_000.0,
-                                  float(current.get("unit_price", 1.0)), format="%.2f")
+                                  float(current.get("unit_price", 1.0)), format="%.2f",
+                                  key=f"{key}-price")
         if st.form_submit_button("Save", type="primary"):
             return {"name": name, "batch_no": batch, "category": category,
                     "manufacturer": maker, "expiry_date": expiry.isoformat(),
@@ -106,9 +111,12 @@ def inventory(days: int):
 
 def add_medicine(days: int):
     st.header("Add medicine")
-    data = medicine_form("add")
+    # A new key after each successful save gives an empty form; errors keep the input.
+    version = st.session_state.get("add_version", 0)
+    data = medicine_form(f"add-{version}")
     if data:
         created = call("POST", "/medicines", json=data)
+        st.session_state.add_version = version + 1
         finish(f"Added {created['name']} (batch {created['batch_no']}).")
 
 
@@ -118,7 +126,8 @@ def edit_medicine(days: int):
     if not medicines:
         st.info("Add a medicine first.")
         return
-    chosen = st.selectbox("Batch", list(medicines), format_func=lambda i: label(medicines[i]))
+    chosen = st.selectbox("Batch", list(medicines), format_func=lambda i: label(medicines[i]),
+                          key="edit_batch")
     data = medicine_form(f"edit-{chosen}", medicines[chosen])
     if data:
         call("PUT", f"/medicines/{chosen}", json=data)
@@ -137,7 +146,8 @@ def dispense(days: int):
         st.info("No stock available.")
     else:
         chosen = st.selectbox("Batch (earliest expiry first)", list(stock),
-                              format_func=lambda i: label(stock[i]))
+                              format_func=lambda i: label(stock[i]),
+                              key="dispense_batch")
         expired = stock[chosen]["status"] == "expired"
         if expired:
             st.error("This batch has expired and cannot be sold.")
