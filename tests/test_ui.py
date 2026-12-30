@@ -58,6 +58,15 @@ def test_add_form_keeps_input_after_an_error(client):
     assert ui.text_input[0].value == "Aspirin"
 
 
+def test_dashboard_shows_safe_stock(client):
+    add(client, "Long-expiry tablet", 10000, quantity=1)
+    ui = open_page("Dashboard")
+
+    assert not ui.exception
+    assert any(item.value == "Safe stock" for item in ui.subheader)
+    assert len(ui.dataframe) == 1
+
+
 def test_dispense_keeps_the_selected_batch(client):
     add(client, "Expired one", -5)
     good = add(client, "Good one", 100)

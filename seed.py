@@ -6,6 +6,8 @@ from frontend.api_client import ApiError, call
 # name, batch, category, manufacturer, days to expiry, quantity, price
 SAMPLES = [
     ("Paracetamol 500mg", "PCM-2401", "Tablet", "Cipla", 420, 200, 1.50),
+    ("Long-expiry Demo Tablet", "DEMO-2099-01", "Tablet", "Demo Pharma",
+     (date(2099, 12, 31) - date.today()).days, 1, 1.00),
     ("Amoxicillin 250mg", "AMX-1187", "Capsule", "Sun Pharma", 18, 60, 6.00),
     ("Cough Syrup 100ml", "CS-0932", "Syrup", "Dabur", -12, 14, 95.00),
     ("Insulin Glargine", "INS-5520", "Injection", "Biocon", 9, 8, 480.00),

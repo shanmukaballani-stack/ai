@@ -98,6 +98,14 @@ def dashboard(days: int):
     cols[0].metric("Units in stock", summary["total_units"])
     cols[1].metric("Value expired (₹)", f"{summary['expired_value']:,.2f}")
     cols[2].metric("Value at risk (₹)", f"{summary['near_expiry_value']:,.2f}")
+    st.subheader("Safe stock")
+    safe_stock = [
+        medicine for medicine in call(
+            "GET", "/medicines", params={"days": days, "status": "ok"}
+        )
+        if medicine["quantity"] > 0
+    ]
+    show_table(safe_stock)
     st.subheader("Expiry alerts")
     alerts = call("GET", "/alerts", params={"days": days})
     if any(a["status"] == "expired" for a in alerts):
